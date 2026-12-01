@@ -26,54 +26,6 @@ static void draw_line_bresenham(uint32_t *canvas, int ystride, const int *xy, ui
 		}
 }
 
-#if 0
-static void draw_datum_for_line(struct draw_data_args *ar, struct bmap *sbmap) {
-	int x0_ = ar->xywh_limits[0],       y0_ = ar->xywh_limits[1];
-	int x1_ = x0_ + ar->xywh_limits[2], y1_ = y0_ + ar->xywh_limits[3];
-	int x0  = ar->yxz[1] - sbmap->mapw/2,           y0 = ar->yxz[0] - sbmap->maph/2;
-	int j0  = max(0, y0_ - y0);
-	int j1  = min(sbmap->maph, y1_ - y0);
-	int i0  = max(0, x0_ - x0);
-	int i1  = min(sbmap->mapw, x1_ - x0);
-	uint32_t (*canvas)[ar->ystride] = (void*)ar->canvas;
-	const unsigned char (*bmap)[sbmap->mapw] = (void*)sbmap->bmap;
-	for (int j=j0, y=y0+j0; j<j1; j++, y++)
-		for (int i=i0; i<i1; i++)
-			tocanvas(canvas[y]+x0+i, bmap[j][i], ar->color);
-}
-
-/* like draw_line_bresenham, but instead of a dot, each pixel is used as a center for a circle */
-static void _draw_line_circle_e(const int *xy, struct draw_data_args *args, struct bmap *bmap) {
-	int nosteep = Abs(xy[3] - xy[1]) < Abs(xy[2] - xy[0]);
-	int backwards = xy[2+!nosteep] < xy[!nosteep]; // m1 < m0
-	int m1=xy[2*!backwards+!nosteep], m0=xy[2*backwards+!nosteep],
-		n1=xy[2*!backwards+nosteep],  n0=xy[2*backwards+nosteep]; // Δm ≥ Δn
-
-	const int n_add = n1 > n0 ? 1 : -1;
-	const int dm = m1 - m0;
-	const int dn = n1 > n0 ? n1 - n0 : n0 - n1;
-	const int D_add0 = 2 * dn;
-	const int D_add1 = 2 * (dn - dm);
-	int D = 2*dn - dm;
-	if (nosteep) // (m,n) = (x,y)
-		for (; m0<=m1; m0++) {
-			args->yxz[1] = m0;
-			args->yxz[0] = n0;
-			draw_datum_for_line(args, bmap);
-			n0 += D > 0 ? n_add : 0;
-			D  += D > 0 ? D_add1 : D_add0;
-		}
-	else // (m,n) = (y,x)
-		for (; m0<=m1; m0++) {
-			args->yxz[0] = m0;
-			args->yxz[1] = n0;
-			draw_datum_for_line(args, bmap);
-			n0 += D > 0 ? n_add : 0;
-			D  += D > 0 ? D_add1 : D_add0;
-		}
-}
-#endif
-
 struct _kahto_dashed_line_args {
 	uint32_t *canvas, color, *colors;
 	int ystride, *xy, ithickness, *axis_area, nosteep, patternlength;
@@ -365,7 +317,7 @@ static uint32_t _draw_thick_line_dashed(struct _kahto_dashed_line_args *args, ui
 static uint32_t draw_line
 (uint32_t *canvas, int ystride, const int *xy_c, int *area, struct kahto_linestyle *style,
  struct kahto_figure *fig, int32_t carry) {
-	if (style->style == kahto_line_future_e) {
+	if (style->style == kahto_line_experimental_e) {
 		draw_line_kahto(canvas, ystride, xy_c, style->color, tofpixels(style->thickness, fig), area);
 		return carry;
 	}
@@ -418,14 +370,7 @@ static uint32_t draw_line
 				style->patternlen, fig, style->pattern };
 			carry = _draw_thick_line_dashed(&dargs, carry);
 			break;
-		case kahto_line_circle_e:
-			if (0) {
-				//_draw_line_circle_e();
-				break;
-			}
-			/* run through */
 		default:
-		case kahto_line_normal_e:
 		case kahto_line_bresenham_xiaolin_e:
 			_draw_thick_line_bresenham_xiaolin(canvas, ystride, xy, style->color, inthickness, area, n_ind);
 		case kahto_line_none_e:

@@ -84,7 +84,9 @@ void kahto_init_get_datapx(struct kahto_get_datapx *out, struct kahto_graph *gra
 		out->yxlen[i] = graph->yxaxis[i]->ro_minmaxpos[1] - graph->yxaxis[i]->ro_minmaxpos[0] + 1;
 }
 
-#include "kahto_draw_line.c" // future default method
+#include "kahto_draw_multiline.c"
+#include "kahto_draw_triangle.c"
+#include "kahto_draw_line_experimental.c"
 #include "kahto_draw_line_more.c" // other methods
 #include "kahto_draw_graph.c"
 

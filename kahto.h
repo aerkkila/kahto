@@ -43,10 +43,14 @@ extern int kahto_ncolors[];
 extern int kahto_default_width, kahto_default_height;
 
 enum kahto_linestyle_e {
-	kahto_line_none_e, kahto_line_normal_e, kahto_line_dashed_e,
-	kahto_line_bresenham_xiaolin_e, kahto_line_circle_e,
-	kahto_line_future_e, // This will be the default in future, but doesn't work well enough yet.
+	kahto_line_none_e,
+	kahto_line_normal_e,
+	kahto_line_dashed_e,
+	kahto_line_bresenham_xiaolin_e, // this works with zvalues, unlike normal_e
+	kahto_line_experimental_e,
 };
+
+#define kahto_line_fast_e kahto_line_bresenham_xiaolin_e
 
 /* fixed order means that changing the order of the fields will be avoided in future updates.
    Therefore, one can quite safely fill the struct by using a named reference only once in the fixed order.

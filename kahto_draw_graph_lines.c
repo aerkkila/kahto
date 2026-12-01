@@ -40,6 +40,9 @@ static void draw_arrowtip(uint32_t *canvas, int ystride, const int *xy, struct k
 
 void kahto_draw_graph_lines
 (struct kahto_graph *graph, struct kahto_figure *fig, struct kahto_draw_data_args *args) {
+	if (graph->linestyle.style == kahto_line_normal_e)
+		return kahto_draw_graph_multiline(graph, fig, args);
+
 	if (!graph->data.list.ydata->length)
 		return;
 	struct kahto_data
