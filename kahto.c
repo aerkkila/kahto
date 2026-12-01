@@ -560,6 +560,8 @@ void kahto_make_range(struct kahto_figure *figure) {
 			kahto_check_dataminmax(data);
 			struct kahto_axis *axis = yxz < arrlen(graph->yxaxis) ? graph->yxaxis[yxz] : graph->yxaxis[0];
 			used_axis[kahto_get_iaxis(axis)] = 1;
+			if (my_isnan(data->minmax[0]))
+				continue;
 			// errordata uses yaxis
 			if ((axis->range_isset & minmax) == minmax)
 				continue;
@@ -582,7 +584,6 @@ void kahto_make_range(struct kahto_figure *figure) {
 		}
 	}
 
-	/* some axis may not be straightly linked to any data, for example countaxis */
 	for (int i=0; i<figure->naxis; i++)
 		if (used_axis[i])
 			figure->axis[i]->range_isset = kahto_minbit | kahto_maxbit;
