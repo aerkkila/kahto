@@ -84,7 +84,7 @@ static inline int __attribute__((const)) iround1(float f) {
 
 static inline int __attribute__((const)) iceil(float f) {
 	int a = f;
-	return a + (a != f);
+	return a + (a < f);
 }
 
 static inline struct kahto_figure* __attribute__((pure)) get_toplevel_figure(struct kahto_figure *figure) {
