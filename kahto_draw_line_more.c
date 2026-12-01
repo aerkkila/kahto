@@ -28,7 +28,8 @@ static void draw_line_bresenham(uint32_t *canvas, int ystride, const int *xy, ui
 
 struct _kahto_dashed_line_args {
 	uint32_t *canvas, color, *colors;
-	int ystride, *xy, ithickness, *axis_area, nosteep, patternlength;
+	int ystride, *xy, ithickness;
+	const int *axis_area, nosteep, patternlength;
 	struct kahto_figure *fig;
 	float *pattern;
 };
@@ -280,7 +281,7 @@ static int check_line(int *line, const int *area) {
 }
 
 static void _draw_thick_line_bresenham_xiaolin
-(uint32_t *canvas, int ystride, int xy[4], uint32_t color, int ithickness, int *axis_area, int nosteep) {
+(uint32_t *canvas, int ystride, int xy[4], uint32_t color, int ithickness, const int *axis_area, int nosteep) {
 	if (!check_line(xy, axis_area))
 		draw_line_xiaolin(canvas, ystride, xy, color);
 	xy[nosteep+0]++;
@@ -315,8 +316,17 @@ static uint32_t _draw_thick_line_dashed(struct _kahto_dashed_line_args *args, ui
 }
 
 static uint32_t draw_line
-(uint32_t *canvas, int ystride, const int *xy_c, int *area, struct kahto_linestyle *style,
+(uint32_t *canvas, int ystride, const float *yxyx, const int *area, struct kahto_linestyle *style,
  struct kahto_figure *fig, int32_t carry) {
+	if (style->style == kahto_line_normal_e) {
+		kahto_draw_line(canvas, ystride, yxyx, area, style, fig);
+		return carry;
+	}
+
+	const int xy_c[] = {
+		iroundpos(yxyx[1]), iroundpos(yxyx[0]),
+		iroundpos(yxyx[3]), iroundpos(yxyx[2]),
+	};
 	if (style->style == kahto_line_experimental_e) {
 		draw_line_kahto(canvas, ystride, xy_c, style->color, tofpixels(style->thickness, fig), area);
 		return carry;

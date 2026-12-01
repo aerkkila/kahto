@@ -84,11 +84,11 @@ struct kahto_ticks* kahto_ticks_new(struct kahto_axis *axis) {
 	ticks->xyalign_text[!isy] = -1 * (axis->pos < 0.5);
 	ticks->tickerdata.lin.coef_newline = isy;
 
-	ticks->linestyle.thickness = 1.0 / 1200;
+	ticks->linestyle.thickness = 1.0 / 1400;
 	ticks->linestyle.color = RGB(0, 0, 0);
 	ticks->linestyle.style = kahto_line_normal_e;
 
-	ticks->gridstyle.thickness = 1.0 / 1200;
+	ticks->gridstyle.thickness = 1.0 / 1400;
 	ticks->gridstyle.color = 0xffcccccc;
 
 	ticks->rowheight = 1./35;
@@ -96,7 +96,7 @@ struct kahto_ticks* kahto_ticks_new(struct kahto_axis *axis) {
 	ticks->visible_labels = 1;
 
 	ticks->linestyle1.style = kahto_line_normal_e;
-	ticks->linestyle1.thickness = 1.0 / 1200;
+	ticks->linestyle1.thickness = 1.0 / 1400;
 	ticks->linestyle1.color = 0xff666666;
 	ticks->length1 = 1.0 / 180;
 

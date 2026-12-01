@@ -1,17 +1,21 @@
 static inline void tocanvas(uint32_t *ptr, int value, uint32_t color) {
 	if (!value)
 		return;
-	int eulav = 255 - value;
 	int fg2 = color >> 16 & 0xff,
 		fg1 = color >> 8 & 0xff,
 		fg0 = color >> 0 & 0xff,
 		bg2 = *ptr >> 16 & 0xff,
 		bg1 = *ptr >> 8 & 0xff,
 		bg0 = *ptr >> 0 & 0xff;
+	int eulav = 255 - value;
 	int c2 = (fg2 * value + bg2 * eulav) / 255,
 		c1 = (fg1 * value + bg1 * eulav) / 255,
 		c0 = (fg0 * value + bg0 * eulav) / 255;
 	*ptr = (color & 0xff<<24) | c2 << 16 | c1 << 8 | c0 << 0;
+}
+
+static inline void tocanvasf(uint32_t *ptr, float fvalue, uint32_t color) {
+	tocanvas(ptr, iroundpos(fvalue*255), color);
 }
 
 static inline uint32_t from_cmap(const unsigned char *ptr) {
@@ -85,9 +89,10 @@ void kahto_init_get_datapx(struct kahto_get_datapx *out, struct kahto_graph *gra
 }
 
 #include "kahto_draw_multiline.c"
+#include "kahto_draw_line.c"
 #include "kahto_draw_triangle.c"
 #include "kahto_draw_line_experimental.c"
-#include "kahto_draw_line_more.c" // other methods
+#include "kahto_draw_line_more.c" // other methods and the main draw_line
 #include "kahto_draw_graph.c"
 
 void kahto_fill_box_safe(uint32_t *canvas, int ystride, const int *restrict area, uint32_t color, const int *maxarea) {
@@ -111,38 +116,17 @@ void kahto_fill_box_xywh(uint32_t *canvas, int ystride, int *xywh, uint32_t colo
 	kahto_fill_box(canvas, ystride, area, color);
 }
 
-void kahto_draw_box(uint32_t *canvas, int ystride, struct kahto_figure *fig, int *area, struct kahto_linestyle *linestyle) {
-	int linewidth = topixels(linestyle->thickness, fig);
-	if (linewidth == 0 && linestyle->thickness > 0)
-		linewidth = 1;
-	struct kahto_linestyle lstyle = *linestyle;
-	{
-		int xy[] = {area[0], area[1], area[0], area[3]};
-		for (int i=0; i<linewidth; i++) {
-			draw_line(canvas, ystride, xy, area, &lstyle, fig, 0);
-			xy[0]++; xy[2]++;
-		}
-	} {
-		int x1 = area[2] - linewidth;
-		int xy[] = {x1, area[1], x1, area[3]};
-		for (int i=0; i<linewidth; i++) {
-			draw_line(canvas, ystride, xy, area, &lstyle, fig, 0);
-			xy[0]++; xy[2]++;
-		}
-	} {
-		int xy[] = {area[0], area[1], area[2], area[1]};
-		for (int i=0; i<linewidth; i++) {
-			draw_line(canvas, ystride, xy, area, &lstyle, fig, 0);
-			xy[1]++; xy[3]++;
-		}
-	} {
-		int y1 = area[3] - linewidth;
-		int xy[] = {area[0], y1, area[2], y1};
-		for (int i=0; i<linewidth; i++) {
-			draw_line(canvas, ystride, xy, area, &lstyle, fig, 0);
-			xy[1]++; xy[3]++;
-		}
-	}
+void kahto_draw_box
+(uint32_t *canvas, int ystride, struct kahto_figure *fig, const int *area, struct kahto_linestyle *linestyle) {
+	float linewidth05 = 0.5*tofpixels(linestyle->thickness, fig);
+	float yx[][4] = {
+		{area[1], area[0]-linewidth05, area[3], area[0]-linewidth05},
+		{area[1], area[2]-linewidth05, area[3], area[2]-linewidth05},
+		{area[1]-linewidth05, area[0], area[1]-linewidth05, area[2]},
+		{area[3]-linewidth05, area[0], area[3]-linewidth05, area[2]},
+	};
+	for (int i=0; i<4; i++)
+		draw_line(canvas, ystride, yx[i], area, linestyle, fig, 0);
 }
 
 void kahto_draw_box_xywh(uint32_t *canvas, int ystride, struct kahto_figure *fig, int *xywh, struct kahto_linestyle *linestyle) {
@@ -175,11 +159,12 @@ static void legend_draw_marker(struct kahto_figure *fig, struct kahto_graph *gra
 	unsigned char *bmap = kahto_data_marker_bmap(graph, bmap_buff, &marker, &width, &height);
 
 	if (graph->linestyle.style) {
-		int xypixels[] = {fig->legend.ro_xywh[0]+borderwidth+1, y0, fig->legend.ro_xywh[0]+text_left-rowheight*0.3, y0};
-		xypixels[1] += xywh[1];
-		xypixels[3] += xywh[1];
+		float yxpixels[] =
+		{y0, fig->legend.ro_xywh[0]+borderwidth+1, y0, fig->legend.ro_xywh[0]+text_left-rowheight*0.3};
+		yxpixels[0] += xywh[1];
+		yxpixels[2] += xywh[1];
 		int area[] = xywh_to_area(fig->ro_inner_xywh);
-		draw_line(canvas, ystride, xypixels, area, &graph->linestyle, fig, 0);
+		draw_line(canvas, ystride, yxpixels, area, &graph->linestyle, fig, 0);
 	}
 
 	struct kahto_axis *caxis = graph->yxaxis[2];
@@ -231,15 +216,16 @@ void kahto_draw_ticks(struct kahto_ticks *ticks, unsigned *canvas, int figurewid
 
 	int iort = ticks->axis->direction == 'x';
 	int isx = iort;
-	int line_px[4];
-	line_px[iort+0] = ticks->ro_lines[0];
-	line_px[iort+2] = ticks->ro_lines[1];
+	float line_px[4];
+	line_px[!iort+0] = ticks->ro_lines[0];
+	line_px[!iort+2] = ticks->ro_lines[1];
 	int nticks = ticks->tickerdata.common.nticks;
-	int gridline[4], *xywh_frame=ticks->axis->figure->ro_inner_xywh;
+	float gridline[4];
+	int *xywh_frame = ticks->axis->figure->ro_inner_xywh;
 	int startpos = ticks->axis->ro_minmaxpos[0];
 	float px_len_minus_1 = ticks->axis->ro_minmaxpos[1] - startpos; // will be multiplied with float
-	gridline[iort] = xywh_frame[iort];
-	gridline[iort+2] = xywh_frame[iort] + xywh_frame[iort+2];
+	gridline[!iort] = xywh_frame[iort];
+	gridline[!iort+2] = xywh_frame[iort] + xywh_frame[iort+2];
 	int inner_area[] = xywh_to_area(xywh_frame);
 	int side = ticks->axis->pos >= 0.5;
 
@@ -254,14 +240,14 @@ void kahto_draw_ticks(struct kahto_ticks *ticks, unsigned *canvas, int figurewid
 		float pos_rel = (pos_data - axisdatamin) / axisdatalen;
 		if (!isx)
 			pos_rel = 1 - pos_rel;
-		line_px[!iort] = line_px[!iort+2] = startpos + iround(pos_rel * px_len_minus_1);
+		line_px[iort] = line_px[iort+2] = startpos + iround(pos_rel * px_len_minus_1);
 		if (ticks->visible && ticks->length)
 			draw_line(canvas, ystride, line_px, tot_area, &ticks->linestyle, figure, 0);
 		int area_text[4] = {0};
 		if (tick[0] && visible_labels)
-			put_text(ttra, tick, line_px[side*2], line_px[1+side*2], ticks->xyalign_text[0], ticks->xyalign_text[1], ticks->rotation_grad, area_text, 0);
+			put_text(ttra, tick, line_px[1+side*2], line_px[0+side*2], ticks->xyalign_text[0], ticks->xyalign_text[1], ticks->rotation_grad, area_text, 0);
 		if (ticks->gridstyle.style) {
-			gridline[!iort] = gridline[!iort+2] = line_px[!iort];
+			gridline[iort] = gridline[iort+2] = line_px[iort];
 			draw_line(canvas, ystride, gridline, inner_area, &ticks->gridstyle, figure, 0);
 		}
 	}
@@ -270,17 +256,17 @@ void kahto_draw_ticks(struct kahto_ticks *ticks, unsigned *canvas, int figurewid
 		nticks = ticks->get_maxn_subticks(ticks);
 		float posdata[nticks];
 		nticks = ticks->get_subticks(ticks, posdata);
-		line_px[iort+0] = ticks->ro_lines1[0];
-		line_px[iort+2] = ticks->ro_lines1[1];
+		line_px[!iort+0] = ticks->ro_lines1[0];
+		line_px[!iort+2] = ticks->ro_lines1[1];
 		for (int i=0; i<nticks; i++) {
 			float pos_rel = (posdata[i] - axisdatamin) / axisdatalen;
 			if (!isx)
 				pos_rel = 1 - pos_rel;
-			line_px[!iort] = line_px[!iort+2] = startpos + iroundpos(pos_rel * px_len_minus_1);
+			line_px[iort] = line_px[iort+2] = startpos + iroundpos(pos_rel * px_len_minus_1);
 			if (ticks->visible && ticks->length1)
 				draw_line(canvas, ystride, line_px, tot_area, &ticks->linestyle1, figure, 0);
 			if (ticks->gridstyle1.style) {
-				gridline[!iort] = gridline[!iort+2] = line_px[!iort];
+				gridline[iort] = gridline[iort+2] = line_px[iort];
 				draw_line(canvas, ystride, gridline, inner_area, &ticks->gridstyle1, figure, 0);
 			}
 		}
@@ -510,15 +496,15 @@ void kahto_draw_grid(struct kahto_figure *figure, uint32_t *canvas, int ystride)
 		int isx = axis->direction == 'x';
 		const double axisdatamin = axis->min;
 		const double axisdatalen = axis->max - axisdatamin;
-		int gridline[4];
-		gridline[isx] = xywh[isx];
-		gridline[isx+2] = xywh[isx] + xywh[isx+2];
+		float gridline[4];
+		gridline[!isx] = xywh[isx];
+		gridline[!isx+2] = xywh[isx] + xywh[isx+2];
 		for (int itick=0; itick<nticks; itick++) {
 			double pos_data = ticks->get_tick(ticks, itick, NULL, 0);
 			double pos_rel = (pos_data - axisdatamin) / axisdatalen;
 			if (!isx)
 				pos_rel = 1 - pos_rel;
-			gridline[!isx] = gridline[!isx+2] = xywh[!isx] + iroundpos(pos_rel * xywh[!isx+2]);
+			gridline[isx] = gridline[isx+2] = xywh[!isx] + iroundpos(pos_rel * xywh[!isx+2]);
 			draw_line(canvas, ystride, gridline, inner_area, &ticks->gridstyle, figure, 0);
 		}
 	}

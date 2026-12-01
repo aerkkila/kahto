@@ -132,6 +132,8 @@ void kahto_draw_graph_multiline
 		update_min(x1, area[2]);
 		update_max(y0, area[1]);
 		update_min(y1, area[3]);
+		if (x0 >= x1 || y0 >= y1)
+			continue;
 
 		/* Normal lines that show the ends of the drawn line. */
 		float normals[2][3];
@@ -302,12 +304,12 @@ found_right:
 in:
 			for (int iii=0; iii<4; iii++) {
 				float a = min(acanvas[i][ii+iii], 1);
-				tocanvas(canvas[i]+ii+iii, iroundpos(a*255), args->color);
+				tocanvasf(canvas[i]+ii+iii, a, args->color);
 			}
 		}
 		for (; ii<end; ii++) {
 			float a = min(acanvas[i][ii], 1);
-			tocanvas(canvas[i]+ii, iroundpos(a*255), args->color);
+			tocanvasf(canvas[i]+ii, a, args->color);
 		}
 	}
 

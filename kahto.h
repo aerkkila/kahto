@@ -486,12 +486,12 @@ struct kahto_args {
 	.zstride = 1,							\
 	.e0stride = 1,							\
 	.e1stride = 1,							\
-	.linestyle.thickness = 1./600,			\
+	.linestyle.thickness = 1./800,			\
 	.errstyle.style = kahto_line_normal_e,	\
 	.arrowstyle.length = 0.016,             \
 	.arrowstyle.angle_grad = 40,            \
 	.icolor = kahto_automatic,				\
-	.errstyle.thickness = 1./600,           \
+	.errstyle.thickness = 1./800,           \
 	.caxis_center = 0./0.,                  \
 	.zfeature = kahto_color_e,				\
 	.alpha = 255							\

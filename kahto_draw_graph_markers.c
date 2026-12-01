@@ -227,9 +227,8 @@ void kahto_draw_graph_markers
 			if (y == NOT_A_PIXEL)
 				continue;
 			y += startpos_yx[0];
-			int x = yxz[1];
-			int xyxy[] = {x, yxz[0], x, y};
-			draw_line(args->canvas, args->ystride, xyxy, area, &graph->errstyle, fig, 0);
+			float yxyx[] = {yxz[0], yxz[1], y, yxz[1]};
+			draw_line(args->canvas, args->ystride, yxyx, area, &graph->errstyle, fig, 0);
 		}
 	}
 	free(xzy_);

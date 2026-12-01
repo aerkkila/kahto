@@ -1,5 +1,5 @@
 static void kahto_draw_straight_line
-(uint32_t *canvas, int ystride, const int *xy, uint32_t color, float thickness, int *xyminmax, int alpha) {
+(uint32_t *canvas, int ystride, const int *xy, uint32_t color, float thickness, const int *xyminmax, int alpha) {
 	int i1, i0, j1, j0;
 	int ithickness = iroundpos(thickness);
 	if (xy[3] == xy[1]) {
@@ -54,7 +54,7 @@ static void _kahto_draw_line_sort(const float corners[4][2], unsigned char *ind,
 static void draw_line_xiaolin(uint32_t *canvas_, int ystride, const int *xy, uint32_t color);
 
 static void draw_line_kahto
-(uint32_t *canvas, int ystride, const int *xy, uint32_t color, float thickness, int *xyminmax) {
+(uint32_t *canvas, int ystride, const int *xy, uint32_t color, float thickness, const int *xyminmax) {
 	int dx = xy[2] - xy[0],
 		dy = xy[3] - xy[1];
 	if (!dy || !dx)

@@ -2,16 +2,16 @@ static inline char set_bit(char num, int ibit, int val) {
 	return (num & ~(1 << ibit))/*set bit to 0*/ | val << ibit;
 }
 
-static void draw_arrowtip(uint32_t *canvas, int ystride, const int *xy, struct kahto_graph *graph, const int *area) {
+static void draw_arrowtip(uint32_t *canvas, int ystride, const float *yx, struct kahto_graph *graph, const int *area) {
 	const struct kahto_arrowstyle *style = &graph->arrowstyle;
 	if (style->style == kahto_arrowstyle_none)
 		return;
-	float corners[3][2] = {{xy[2], xy[3]}};
-	float mainvector[] = {xy[0] - xy[2], xy[1] - xy[3]};
+	float corners[3][2] = {{yx[3], yx[2]}};
+	float mainvector[] = {yx[1] - yx[3], yx[0] - yx[2]};
 	float halfangle_rad = style->angle_grad / 400 * PI;
 	float co = cosf(halfangle_rad);
 	float si = sinf(halfangle_rad);
-	float mainlen = sqrt(mainvector[0]*mainvector[0] + mainvector[1]*mainvector[1]);
+	float mainlen = hypotf(mainvector[0], mainvector[1]);
 	for (int iside=0; iside<2; iside++) {
 		float vector[] = {
 			mainvector[0]*co - mainvector[1]*si,
@@ -78,34 +78,34 @@ void kahto_draw_graph_lines
 	int xoffset = (xdata->data ? 0 :
 		iround(get_datapx[kahto_f8](&graph->xoffset, 0, getpx.yxmin[1], getpx.yxdiff[1], getpx.yxlen[1], 1)));
 	long end = graph->data.list.ydata->length, ipoint=0;
-	int xy[2][2], z[2];
+	float yx[2][2], z[2];
 	int iyxz = 0;
-	xy[iyxz][1] = kahto_get_idatapx_y(getpx, ydata->data, ipoint*ydata->stride);
-	notapixel = set_bit(notapixel, iyxz*2+1, xy[iyxz][1]==NOT_A_PIXEL);
-	xy[iyxz][1] += startpos_yx[0];
+	yx[iyxz][0] = kahto_get_fdatapx_y(getpx, ydata->data, ipoint*ydata->stride);
+	notapixel = set_bit(notapixel, iyxz*2+1, yx[iyxz][0]==NOT_A_PIXEL);
+	yx[iyxz][0] += startpos_yx[0];
 	if (xdata->data) {
-		xy[iyxz][0] = kahto_get_idatapx_x(getpx, xdata->data, ipoint*xdata->stride);
-		notapixel = set_bit(notapixel, iyxz*2+0, xy[iyxz][0]==NOT_A_PIXEL);
+		yx[iyxz][1] = kahto_get_fdatapx_x(getpx, xdata->data, ipoint*xdata->stride);
+		notapixel = set_bit(notapixel, iyxz*2+0, yx[iyxz][1]==NOT_A_PIXEL);
 	}
 	else
-		xy[iyxz][0] = xoffset + iroundpos((x0data_axis + ipoint*xstep) *  xpix_per_step);
-	xy[iyxz][0] += startpos_yx[1];
+		yx[iyxz][1] = xoffset + iroundpos((x0data_axis + ipoint*xstep) *  xpix_per_step);
+	yx[iyxz][1] += startpos_yx[1];
 	if (get_datalevel_fun)
 		z[iyxz] = get_datalevel_fun(zdata->data, ipoint*zdata->stride, caxislim, 255);
 
 	int32_t carry = 0;
 	for (ipoint=1; ipoint<end; ipoint++) {
 		iyxz = !iyxz;
-		xy[iyxz][1] = kahto_get_idatapx_y(getpx, ydata->data, ipoint*ydata->stride);
-		notapixel = set_bit(notapixel, iyxz*2+1, xy[iyxz][1]==NOT_A_PIXEL);
-		xy[iyxz][1] += startpos_yx[0];
+		yx[iyxz][0] = kahto_get_fdatapx_y(getpx, ydata->data, ipoint*ydata->stride);
+		notapixel = set_bit(notapixel, iyxz*2+1, yx[iyxz][0]==NOT_A_PIXEL);
+		yx[iyxz][0] += startpos_yx[0];
 		if (xdata->data) {
-			xy[iyxz][0] = kahto_get_idatapx_x(getpx, xdata->data, ipoint*xdata->stride);
-			notapixel = set_bit(notapixel, iyxz*2+0, xy[iyxz][0]==NOT_A_PIXEL);
+			yx[iyxz][1] = kahto_get_fdatapx_x(getpx, xdata->data, ipoint*xdata->stride);
+			notapixel = set_bit(notapixel, iyxz*2+0, yx[iyxz][1]==NOT_A_PIXEL);
 		}
 		else
-			xy[iyxz][0] = iroundpos((x0data_axis + ipoint*xstep) *  xpix_per_step);
-		xy[iyxz][0] += startpos_yx[1];
+			yx[iyxz][1] = iroundpos((x0data_axis + ipoint*xstep) * xpix_per_step);
+		yx[iyxz][1] += startpos_yx[1];
 		if (get_datalevel_fun) {
 			z[iyxz] = get_datalevel_fun(zdata->data, ipoint*zdata->stride, caxislim, 255);
 			short level = (z[0] + z[1]) * 0.5;
@@ -114,8 +114,8 @@ void kahto_draw_graph_lines
 			graph->linestyle.color = from_cmap(caxis->cmap+3*level);
 		}
 		if (!notapixel) {
-			carry = draw_line(args->canvas, args->ystride, xy[0], area, &graph->linestyle, fig, carry);
-			draw_arrowtip(args->canvas, args->ystride, xy[0], graph, area);
+			carry = draw_line(args->canvas, args->ystride, yx[0], area, &graph->linestyle, fig, carry);
+			draw_arrowtip(args->canvas, args->ystride, yx[0], graph, area);
 		}
 	}
 }
