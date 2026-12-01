@@ -425,29 +425,37 @@ static int room_for_markers_on_edge_graph(struct kahto_figure *fig, struct kahto
 		if (my_isnan(axisrange))
 			continue;
 
+		/* add room for markers only if all data is in the area in that direction */
+		char adjustside[] = {
+			axis->min <= data->minmax[0],
+			axis->max >= data->minmax[1],
+		};
+		if (!*(short*)adjustside)
+			continue;
+
+		int ipos[] = {axis->ro_minmaxpos[0], axis->ro_minmaxpos[1]};
+		if (iaxis == 0)
+			swap(ipos[0], ipos[1]);
+		double val[] = {axis->min, axis->max};
+		int smallerpos = iaxis == 0;
+
 		float posdata[] = {
 			(data->minmax[0] - axis->min) / axisrange,
 			(data->minmax[1] - axis->min) / axisrange,
 		};
-		if (posdata[0] < 0)
-			posdata[0] = 0;
-		if (posdata[1] > 1)
-			posdata[1] = 1;
-		int ipos[] = {axis->ro_minmaxpos[0], axis->ro_minmaxpos[1]};
-		if (iaxis == 0)
-			swap(ipos[0], ipos[1]);
 		int iposdata[] = {
 			ipos[0] + (ipos[1] - ipos[0]) * posdata[0],
 			ipos[0] + (ipos[1] - ipos[0]) * posdata[1],
 		};
-		double val[] = {axis->min, axis->max};
-
-		int smallerpos = iaxis == 0;
-		if (iposdata[smallerpos]-yxyx[iaxis] < axis->ro_area[0+!iaxis]) {
+		if (adjustside[smallerpos] &&
+			iposdata[smallerpos]-yxyx[iaxis] < axis->ro_area[0+!iaxis] // marker exceeds area
+		) {
 			ipos[smallerpos] = axis->ro_area[0+!iaxis] + yxyx[iaxis];
 			val[smallerpos] = data->minmax[smallerpos];
 		}
-		if (iposdata[!smallerpos]+yxyx[2+iaxis] > axis->ro_area[2+!iaxis]) {
+		if (adjustside[!smallerpos] &&
+			iposdata[!smallerpos]+yxyx[2+iaxis] > axis->ro_area[2+!iaxis] // marker exceeds area
+		) {
 			ipos[!smallerpos] = axis->ro_area[2+!iaxis] - yxyx[2+iaxis];
 			val[!smallerpos] = data->minmax[!smallerpos];
 		}
