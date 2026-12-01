@@ -155,7 +155,7 @@ void kahto_draw_graph_multiline
 					goto found_left;
 			}
 			if (++y >= y1)
-				return;
+				break;
 			if ((alpha = multiline_get_alpha_nexty(params, normals, radius, dmem)))
 				goto found_right;
 
@@ -165,9 +165,11 @@ void kahto_draw_graph_multiline
 					goto found_right;
 			}
 			if (++y >= y1)
-				return;
+				break;
 			alpha = multiline_get_alpha_nexty(params, normals, radius, dmem);
 		}
+		if (!alpha)
+			continue; // for ipoint < end
 
 found_left:
 		memcpy(dmem1, dmem, sizeof(dmem));
