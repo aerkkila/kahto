@@ -76,152 +76,60 @@ static void draw_straight_triangle
 #undef apu
 #undef alfa
 
-static void argsort3_2gap(const float *arr, unsigned char *order) {
-	if (arr[2] < arr[4]) {
-		if (arr[0] < arr[2]) {
-			order[0] = 0;
-			order[1] = 2;
-			order[2] = 4;
-		}
-		else {
-			order[0] = 2;
-			order[1] = arr[0] < arr[4] ? 0 : 4;
-			order[2] = arr[0] < arr[4] ? 4 : 0;
-		}
-	}
-	else {
-		if (arr[0] < arr[4]) {
-			order[0] = 0;
-			order[1] = 4;
-			order[2] = 2;
-		}
-		else {
-			order[0] = 4;
-			order[1] = arr[0] < arr[2] ? 0 : 2;
-			order[2] = arr[0] < arr[2] ? 2 : 0;
-		}
-	}
-}
-
 void kahto_fill_triangle
-(uint32_t *canvas, int ystride, const float *xycorners, uint32_t color, const int *xyminmax) {
-	unsigned char yorder[3], xorder[3];
-	argsort3_2gap(xycorners+1, yorder);
-	argsort3_2gap(xycorners+0, xorder);
-	const float *c0 = xycorners + yorder[0];
-	const float *cleft = xycorners + (yorder[0] != xorder[0] ? xorder[0] : xorder[1]);
-	const float *cright = xycorners;
-	while (cright == cleft || cright == c0)
-		cright += 2;
-	float dy_per_dx[] = {
-		(cleft [1] - c0[1]) / (cleft [0] - c0[0]),
-		(cright[1] - c0[1]) / (cright[0] - c0[0]),
-	};
-	float intercept[] = {
-		c0[1] - dy_per_dx[0] * c0[0],
-		c0[1] - dy_per_dx[1] * c0[0],
-	};
+(uint32_t *canvas, int ystride, const float *xycorners_, uint32_t color, const int *minmaxxy) {
+	const float (*xycorners)[2] = (const void*)xycorners_;
+	float e01[] = {xycorners[1][0] - xycorners[0][0], xycorners[1][1] - xycorners[0][1]};
+	float e02[] = {xycorners[2][0] - xycorners[0][0], xycorners[2][1] - xycorners[0][1]};
+	float crossproduct = e01[0] * e02[1] - e01[1] * e02[0];
+	char swapped12 = crossproduct < 0;
+	unsigned char order[] = {0, 1+swapped12, 1+!swapped12, 0}; // counterclockwise order
 
-	float y = floorf(c0[1]) + 1;
+	float edges[3][3]; // Ax + By + C = 0; this form prevents infinite coefficients
+	float minx = minmaxxy[2],
+		  maxx = minmaxxy[0],
+		  miny = minmaxxy[3],
+		  maxy = minmaxxy[1];
+	for (int i=0; i<3; i++) {
+		const float *xy0 = xycorners[order[i+0]];
+		const float *xy1 = xycorners[order[i+1]];
+		float A = xy0[1] - xy1[1];
+		float B = xy1[0] - xy0[0];
+		float len = sqrt(A*A + B*B);
+		edges[i][0] = A /= len;
+		edges[i][1] = B /= len; // normalize: sqrt(A² + B²) == 1;
+		edges[i][2] = -A*xy0[0] - B*xy0[1];
 
-	char line_above_partial[] = { // above means bigger y, below in figure
-		dy_per_dx[0] < 0,
-		dy_per_dx[1] > 0,
-	};
+		/* using the same i in 0..3 loop here, though unrelated to things above */
+		if (xycorners[i][0] < minx)
+			minx = xycorners[i][0];
+		if (xycorners[i][0] > maxx)
+			maxx = xycorners[i][0];
+		if (xycorners[i][1] < miny)
+			miny = xycorners[i][1];
+		if (xycorners[i][1] > maxy)
+			maxy = xycorners[i][1];
+	}
 
-	float xx[][2] = {{
-		(c0[1] - intercept[0]) / dy_per_dx[0],
-		(y - intercept[0]) / dy_per_dx[0],
-	}, {
-		(c0[1] - intercept[1]) / dy_per_dx[1],
-		(y - intercept[1]) / dy_per_dx[1],
-	}};
-	int ithis = 1;
+	int iminx = max(minmaxxy[0], minx);
+	int iminy = max(minmaxxy[1], miny);
+	int imaxx = min(minmaxxy[2], maxx)+1;
+	int imaxy = min(minmaxxy[3], maxy)+1;
 
-	float x0[] = {c0[0], c0[0]};
-
-	float y1 = xycorners[yorder[1]+1],
-		  y2 = xycorners[yorder[2]+1];
-	uint32_t *canvasrow = canvas + (int)y*ystride;
-	char y1passed = 0;
-	while (1) {
-		/* päällekkäisyys on käsittelemättä */
-		/* partial pixels */
-		int xlow[2], xhigh[2];
-		for (int iside=0; iside<2; iside++) {
-			float xnext = (y+1 - intercept[iside]) / dy_per_dx[iside];
-			if (y < xyminmax[1] || y >= xyminmax[3]) {
-				xx[iside][!ithis] = xnext;
-				continue;
+	for (int iy=iminy; iy<imaxy; iy++) {
+		uint32_t *canv = canvas + iy * ystride;
+		for (int ix=iminx; ix<imaxx; ix++) {
+			float alpha = 1;
+			for (int iedge=0; iedge<3; iedge++) {
+				float *c = edges[iedge];
+				float signeddist = c[0]*ix + c[1]*iy + c[2]; // divisor (sqrt(A² + B²)) was normalized to 1
+				float alphanow = signeddist + 1; // -1 dist -> 0; 0 dist -> 1
+				if (alphanow <= 0) // outside
+					goto nextx;
+				alpha = min(alpha, alphanow);
 			}
-			if (fabs(dy_per_dx[iside]) < 0.5) {
-				if (line_above_partial[iside])
-					xx[iside][!ithis] = xnext;
-				int smaller = xx[iside][1] < xx[iside][0];
-				xlow[iside] = floorf(xx[iside][smaller]) + 1;
-				xhigh[iside] = iceil(xx[iside][!smaller]);
-				int x0tmp = max(xlow[iside], xyminmax[0]);
-				int x1tmp = min(xhigh[iside], xyminmax[2]);
-				if (line_above_partial[iside])
-					for (int i=x0tmp; i<x1tmp; i++) {
-						float yf = dy_per_dx[iside] * i + intercept[iside];
-						float frac = 1 - (yf - y);
-						tocanvas(canvasrow+i, iroundpos(frac*255), color);
-					}
-				else
-					for (int i=x0tmp; i<x1tmp; i++) {
-						float yf = dy_per_dx[iside] * i + intercept[iside];
-						float frac = 1 - (y - yf);
-						tocanvas(canvasrow+i, iroundpos(frac*255), color);
-					}
-			}
-			else if (!my_isnan(dy_per_dx[iside])){
-				float x = xx[iside][ithis];
-				int ix = floorf(x) + iside;
-				if (xyminmax[0] <= ix && ix < xyminmax[2]) {
-					float frac = 1 - (iside ? ix - x : x - ix);
-					if (0 < frac && frac < 1)
-						tocanvas(canvasrow+ix, iroundpos(frac*255), color);
-				}
-				xlow[iside] = floorf(xx[iside][ithis]) + 1;
-				xhigh[iside] = iceil(xx[iside][ithis]);
-			}
-			else { // dx == 0
-				xlow[iside] = floorf(x0[iside]) + 1;
-				xhigh[iside] = iceil(x0[iside]);
-			}
-
-			xx[iside][!ithis] = xnext;
+			tocanvas(canv+ix, iroundpos(alpha*255), color);
+nextx:
 		}
-
-		/* full pixels */
-		if (y < xyminmax[1])
-			continue;
-		if (y >= xyminmax[3])
-			break;
-		int x0tmp = max(xhigh[0], xyminmax[0]);
-		int x1tmp = min(xlow[1], xyminmax[2]);
-		for (int i=x0tmp; i<x1tmp; i++)
-			canvasrow[i] = color;
-
-		canvasrow += ystride;
-		y += 1;
-		if (!y1passed) {
-			if (y >= y1) {
-				const float *c2 = xycorners+yorder[2];
-				const float *c1 = xycorners+yorder[1];
-				int y1side = c1 == cright;
-				dy_per_dx[y1side] = (c2[1] - c1[1]) / (c2[0] - c1[0]);
-				intercept[y1side] = c1[1] - dy_per_dx[y1side] * c1[0],
-				line_above_partial[y1side] = (y1side==1) ^ (dy_per_dx[0]<0);
-				xx[y1side][ithis] = (y-1 - intercept[y1side]) / dy_per_dx[y1side];
-				xx[y1side][!ithis] = (y - intercept[y1side]) / dy_per_dx[y1side];
-				y1passed = 1;
-				x0[y1side] = c1[0];
-			}
-		}
-		else if (y >= y2)
-			break;
-		ithis = !ithis;
 	}
 }

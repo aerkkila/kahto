@@ -6,7 +6,7 @@ static void draw_arrowtip(uint32_t *canvas, int ystride, const int *xy, struct k
 	const struct kahto_arrowstyle *style = &graph->arrowstyle;
 	if (style->style == kahto_arrowstyle_none)
 		return;
-	float corners[6] = { xy[2], xy[3] };
+	float corners[3][2] = {{xy[2], xy[3]}};
 	float mainvector[] = {xy[0] - xy[2], xy[1] - xy[3]};
 	float halfangle_rad = style->angle_grad / 400 * PI;
 	float co = cosf(halfangle_rad);
@@ -24,14 +24,14 @@ static void draw_arrowtip(uint32_t *canvas, int ystride, const int *xy, struct k
 			length = tofpixels(style->length, graph->figure);
 		vector[0] *= length/mainlen;
 		vector[1] *= length/mainlen;
-		corners[(iside+1)*2+0] = corners[0]+vector[0];
-		corners[(iside+1)*2+1] = corners[1]+vector[1];
+		corners[iside+1][0] = corners[0][0]+vector[0];
+		corners[iside+1][1] = corners[0][1]+vector[1];
 		si = -si; // angle = -angle
 	}
 
 	switch(style->style) {
 		case kahto_arrowstyle_triangle:
-			kahto_fill_triangle(canvas, ystride, corners, style->color, area);
+			kahto_fill_triangle(canvas, ystride, *corners, style->color, area);
 			break;
 		case kahto_arrowstyle_none:
 			__builtin_unreachable();
