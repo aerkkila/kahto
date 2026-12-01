@@ -601,11 +601,19 @@ static void set_icolor(struct kahto_graph *graph) {
 	}
 	struct kahto_figure *figure = graph->figure;
 	graph->icolor = figure->icolor;
+
 	if (graph->color) {
 		if (figure->ro_colors_set)
 			kahto_forward_graphcolor(graph);
 		return;
 	}
+	if (graph->colors && !graph->ncolors) {
+		graph->ncolors = graph->data.list.ydata->length;
+		if (figure->ro_colors_set)
+			kahto_forward_graphcolor(graph);
+		return;
+	}
+
 	if (!graph->markerstyle.color && graph->markerstyle.marker && graph->markerstyle.marker[0] && !graph->data.list.zdata)
 		figure->icolor++;
 	else if (!graph->linestyle.color && graph->linestyle.style)
