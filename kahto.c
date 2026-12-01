@@ -788,10 +788,10 @@ static struct kahto_graph* add_graph(struct kahto_args *args) {
 		if (!thedata && iyxz >= 2)
 			continue;
 
-		int *type = nth(args->ytype, iyxz);
+		int *type = nth(args->kahto_ytype, iyxz);
 		int sublength = iyxz == 0 ? args->ysublength : 0;
 		if (*type == kahto_notype && thedata)
-			*type = args->ytype; // unspecified type equals ytype, useful with errorbars
+			*type = args->kahto_ytype; // unspecified type equals kahto_ytype, useful with errorbars
 
 		struct kahto_data *data = NULL;
 		long length = args->kahto_xlen * args->kahto_ylen; // only with colormesh
@@ -829,7 +829,7 @@ static struct kahto_graph* add_graph(struct kahto_args *args) {
 		/* add a new data */
 		data = graph->data.arr[iyxz] = calloc(1, sizeof(*data));
 		data->data = thedata;
-		data->type = *nth(args->ytype, iyxz);
+		data->type = *nth(args->kahto_ytype, iyxz);
 		data->length = length;
 		data->sublength = sublength;
 		data->stride = *nth(args->ystride, iyxz);
@@ -1076,7 +1076,7 @@ struct kahto_figure* kahto_plot_args(struct kahto_args *args) {
 		for (int i=1; i<args->ystride; i++) {
 			if (labels)
 				args->label = labels[i];
-			args->ydata += kahto_sizes[args->ytype];
+			args->ydata += kahto_sizes[args->kahto_ytype];
 			kahto_plot_args(args);
 		}
 		return figure;

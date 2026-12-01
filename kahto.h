@@ -424,7 +424,7 @@ void kahto_sync_time_video_audio(kahto_video *restrict video, uint32_t *canvas);
 
 struct kahto_args {
 	void *ydata, *xdata, *zdata, *edata0, *edata1;
-	int ytype, xtype, ztype, e0type, e1type; // unspecified eXtype is assumed equal to ytype
+	int kahto_ytype, kahto_xtype, kahto_ztype, e0type, e1type; // unspecified eXtype is assumed equal to kahto_ytype
 	long kahto_len, kahto_ylen, kahto_xlen; // xlen and ylen are for colormesh
 	short ystride, xstride, zstride, e0stride, e1stride;
 	int ysublength; // if given, also draw_marker_fun must be given
@@ -504,23 +504,23 @@ struct kahto_args {
 #define kahto_y(y, ...) kahto_plot_inl((struct kahto_args){	\
 	__kahto_defaultargs,		\
 	.ydata=(y),					\
-	.ytype=kahto_type(*(y)),	\
+	.kahto_ytype=kahto_type(*(y)),	\
 	.kahto_len=__VA_ARGS__		\
 	})
 #define kahto_yx(y, x, ...) kahto_plot_inl((struct kahto_args){	\
 	__kahto_defaultargs,		\
 	.ydata=(y),					\
 	.xdata=(x),					\
-	.ytype=kahto_type(*(y)),	\
-	.xtype=kahto_type(*(x)),	\
+	.kahto_ytype=kahto_type(*(y)),	\
+	.kahto_xtype=kahto_type(*(x)),	\
 	.kahto_len=__VA_ARGS__		\
 	})
 #define kahto_yz(y, z, ...) kahto_plot_inl((struct kahto_args){	\
 	__kahto_defaultargs,		\
 	.ydata=(y),					\
 	.zdata=(z),					\
-	.ytype=kahto_type(*(y)),	\
-	.ztype=kahto_type(*(z)),	\
+	.kahto_ytype=kahto_type(*(y)),	\
+	.kahto_ztype=kahto_type(*(z)),	\
 	.kahto_len=__VA_ARGS__		\
 	})
 #define kahto_yxz(y, x, z, ...) kahto_plot_inl((struct kahto_args){	\
@@ -528,16 +528,16 @@ struct kahto_args {
 	.ydata=(y),					\
 	.xdata=(x),					\
 	.zdata=(z),					\
-	.ytype=kahto_type(*(y)),	\
-	.xtype=kahto_type(*(x)),	\
-	.ztype=kahto_type(*(z)),	\
+	.kahto_ytype=kahto_type(*(y)),	\
+	.kahto_xtype=kahto_type(*(x)),	\
+	.kahto_ztype=kahto_type(*(z)),	\
 	.kahto_len=__VA_ARGS__		\
 	})
 /* multiple colormeshes in a superfigure does not currently work */
 #define kahto_colormesh(z, ...) kahto_plot_inl((struct kahto_args){ \
 	__kahto_defaultargs,        \
 	.zdata=(z),                 \
-	.ztype=kahto_type(*(z)),    \
+	.kahto_ztype=kahto_type(*(z)),    \
 	.scale_y_per_x=1,           \
 	.kahto_ylen=__VA_ARGS__	    \
 	})
@@ -636,8 +636,8 @@ static inline struct kahto_figure* kahto_line_inl(float y0, float x0, float y1, 
 	ydata[1] = y1;
 	args.xdata = xdata;
 	args.ydata = ydata;
-	args.xtype = kahto_type(xdata[0]);
-	args.ytype = kahto_type(ydata[0]);
+	args.kahto_xtype = kahto_type(xdata[0]);
+	args.kahto_ytype = kahto_type(ydata[0]);
 	args.kahto_len = 2;
 	args.yxzowner[0] = 1;
 	return kahto_plot_args(&args);
