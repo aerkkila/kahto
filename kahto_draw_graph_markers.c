@@ -173,7 +173,7 @@ void kahto_draw_graph_markers
 		draw_data_fun = draw_data_xyc_list;
 
 	int xoffset = xdata->data ? 0 :
-		get_datapx[kahto_f8](&graph->xoffset, 0, getpx.yxmin[1], getpx.yxdiff[1], getpx.yxlen[1], 1);
+		iround(get_datapx[kahto_f8](&graph->xoffset, 0, getpx.yxmin[1], getpx.yxdiff[1], getpx.yxlen[1], 1));
 
 	struct kahto_data *edatalist[] = {
 		graph->data.list.e0data,
@@ -193,7 +193,7 @@ void kahto_draw_graph_markers
 
 	for (int ipoint=0; ipoint<end; ipoint++) {
 		if (xdata->data) {
-			yxz[1] = kahto_get_datapx_x(getpx, xdata->data, ipoint*xdata->stride);
+			yxz[1] = kahto_get_idatapx_x(getpx, xdata->data, ipoint*xdata->stride);
 			if (yxz[1] == NOT_A_PIXEL)
 				continue;
 		}
@@ -204,7 +204,7 @@ void kahto_draw_graph_markers
 				yxz[2] = get_datalevel_fun(zdata->data, ipoint*zdata->stride, caxislim, 255)) == NOT_A_PIXEL)
 			continue;
 		if (!ysublen) {
-			yxz[0] = kahto_get_datapx_y(getpx, ydata->data, ipoint*ystride);
+			yxz[0] = kahto_get_idatapx_y(getpx, ydata->data, ipoint*ystride);
 			if (yxz[0] == NOT_A_PIXEL)
 				continue;
 			yxz[0] += startpos_yx[0];
@@ -213,7 +213,7 @@ void kahto_draw_graph_markers
 			xzy_[0] = yxz[1];
 			xzy_[1] = yxz[2];
 			for (int iy=0; iy<ysublen; iy++)
-				xzy_[2+iy] = kahto_get_datapx_y(getpx, ydata->data, ipoint*ystride+iy) + startpos_yx[0];
+				xzy_[2+iy] = kahto_get_idatapx_y(getpx, ydata->data, ipoint*ystride+iy) + startpos_yx[0];
 		}
 
 		args->ipoint = ipoint;
@@ -223,7 +223,7 @@ void kahto_draw_graph_markers
 			struct kahto_data *edata = edatalist[iedata];
 			if (!edata)
 				continue;
-			int y = kahto_get_datapx_e(getpx, iedata, edata->data, ipoint*edata->stride);
+			int y = kahto_get_idatapx_e(getpx, iedata, edata->data, ipoint*edata->stride);
 			if (y == NOT_A_PIXEL)
 				continue;
 			y += startpos_yx[0];

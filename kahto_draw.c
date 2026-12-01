@@ -22,6 +22,25 @@ static inline uint32_t from_cmap(const unsigned char *ptr) {
 		(0xff << 24);
 }
 
+int kahto_get_idatapx_y(struct kahto_get_datapx get, const void *data, long ind) {
+	return iround(get.get_yxpx[0](data, ind, get.yxmin[0], get.yxdiff[0], get.yxlen[0], get.yxmultiplier[0]));
+}
+int kahto_get_idatapx_x(struct kahto_get_datapx get, const void *data, long ind) {
+	return iround(get.get_yxpx[1](data, ind, get.yxmin[1], get.yxdiff[1], get.yxlen[1], get.yxmultiplier[1]));
+}
+int kahto_get_idatapx_e(struct kahto_get_datapx get, int which_e, const void *data, long ind) {
+	return iround(get.get_epx[which_e](data, ind, get.yxmin[0], get.yxdiff[0], get.yxlen[0], get.yxmultiplier[0]));
+}
+float kahto_get_fdatapx_y(struct kahto_get_datapx get, const void *data, long ind) {
+	return get.get_yxpx[0](data, ind, get.yxmin[0], get.yxdiff[0], get.yxlen[0], get.yxmultiplier[0]);
+}
+float kahto_get_fdatapx_x(struct kahto_get_datapx get, const void *data, long ind) {
+	return get.get_yxpx[1](data, ind, get.yxmin[1], get.yxdiff[1], get.yxlen[1], get.yxmultiplier[1]);
+}
+float kahto_get_fdatapx_e(struct kahto_get_datapx get, int which_e, const void *data, long ind) {
+	return get.get_epx[which_e](data, ind, get.yxmin[0], get.yxdiff[0], get.yxlen[0], get.yxmultiplier[0]);
+}
+
 void kahto_fill_box(uint32_t *canvas, int ystride, const int *restrict area, uint32_t color);
 void kahto_fill_box_safe(uint32_t *canvas, int ystride, const int *restrict area, uint32_t color, const int *maxarea);
 
